@@ -76,9 +76,11 @@ export const TIPI_SCADENZA = op({
   verifica: "Verifica periodica", durc: "DURC", visita_medica: "Visita medica", corso: "Corso", altro: "Altro",
 });
 
-export const CODICI_PRESENZA = op({
-  A: "Assenza non retribuita", P: "Permesso retribuito", "104": "Legge 104", Fe: "Ferie", M: "Malattia", F: "Festività goduta",
-});
+// array (non oggetto): con le chiavi numeriche JavaScript metterebbe "104" per primo
+export const CODICI_PRESENZA: Opzione[] = [
+  { valore: "A", etichetta: "Assenza non retribuita" }, { valore: "P", etichetta: "Permesso retribuito" }, { valore: "104", etichetta: "Legge 104" },
+  { valore: "Fe", etichetta: "Ferie" }, { valore: "M", etichetta: "Malattia" }, { valore: "F", etichetta: "Festività goduta" },
+];
 
 export const UNITA_MISURA = ["a corpo", "mq", "ml", "mc", "n.", "ora", "mese", "a punto", "%", "kg"];
 
