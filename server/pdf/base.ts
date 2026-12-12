@@ -39,7 +39,7 @@ export class Pdf {
     this.cfg = cfg;
     this.azienda = azienda;
     this.logo = logo;
-    this.piede = [cfg.piePagina, cfg.noteLegali ? "" : ""].filter(Boolean).join(" ");
+    this.piede = cfg.piePagina ?? "";
     this.doc = new PDFDocument({
       size: "A4",
       layout: orizzontale ? "landscape" : "portrait",
@@ -92,7 +92,7 @@ export class Pdf {
       try {
         const opz = { fit: [120, hLogo] as [number, number] };
         const x = pos === "destra" ? L + W - 120 : pos === "centro" ? L + W / 2 - 60 : L;
-        d.image(this.logo, x, top, { ...opz, align: pos === "destra" ? "right" : "center" });
+        d.image(this.logo, x, top, pos === "destra" ? { ...opz, align: "right" } : pos === "centro" ? { ...opz, align: "center" } : opz);
         fineY = top + hLogo;
       } catch {
         /* immagine non valida: si prosegue senza logo */
@@ -220,13 +220,14 @@ export class Pdf {
     disegnaTestata();
     righe.forEach((r, n) => {
       d.font(r.grassetto || r.titolo ? "Helvetica-Bold" : "Helvetica").fontSize(fs_);
-      const h = Math.max(
-        ...r.celle.map((c, i) => {
-          const g = typeof c === "object" && c?.grassetto;
-          d.font(g || r.grassetto || r.titolo ? "Helvetica-Bold" : "Helvetica");
-          return d.heightOfString(testo(c) || " ", { width: (r.titolo && i === 0 ? this.larghezza : larg[i]) - pad * 2 });
-        }),
-      ) + pad * 2;
+      const misura = r.titolo
+        ? [r.celle[0], r.celle.length > 1 ? r.celle[r.celle.length - 1] : null].map((c) => d.font("Helvetica-Bold").heightOfString(testo(c) || " ", { width: this.larghezza - pad * 2 }))
+        : r.celle.map((c, i) => {
+            const g = typeof c === "object" && c?.grassetto;
+            d.font(g || r.grassetto ? "Helvetica-Bold" : "Helvetica");
+            return d.heightOfString(testo(c) || " ", { width: larg[i] - pad * 2 });
+          });
+      const h = Math.max(...misura) + pad * 2;
       if (d.y + h > this.fondo) {
         d.addPage();
         disegnaTestata();
@@ -260,15 +261,19 @@ export class Pdf {
   /** Riquadro dei totali allineato a destra. */
   riepilogo(voci: [string, string, boolean?][]) {
     const d = this.doc;
-    const w = Math.min(260, this.larghezza);
+    const w = Math.min(300, this.larghezza);
     const x = this.sinistra + this.larghezza - w;
     this.spazioPer(voci.length * 16 + 10);
     for (const [e, v, g] of voci) {
       const y = d.y;
       if (g) d.save().rect(x, y - 2, w, 17).fill("#f1f5f9").restore();
-      d.font(g ? "Helvetica-Bold" : "Helvetica").fontSize(g ? 10.5 : 9).fillColor("#0f172a");
-      d.text(e, x + 6, y + 1, { width: w * 0.55, lineBreak: false });
-      d.text(v, x + w * 0.45, y + 1, { width: w * 0.55 - 6, align: "right", lineBreak: false });
+      let dim = g ? 10.5 : 9;
+      d.font(g ? "Helvetica-Bold" : "Helvetica").fontSize(dim).fillColor("#0f172a");
+      const largV = d.widthOfString(v);
+      // l'etichetta si rimpicciolisce invece di andare a capo
+      while (dim > 6.5 && d.widthOfString(e) > w - largV - 20) d.fontSize((dim -= 0.5));
+      d.text(e, x + 6, y + 1, { width: w - largV - 16, lineBreak: false });
+      d.fontSize(g ? 10.5 : 9).text(v, x + 6, y + 1, { width: w - 12, align: "right", lineBreak: false });
       d.y = y + 17;
     }
     d.x = this.sinistra;

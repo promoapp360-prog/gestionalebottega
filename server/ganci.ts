@@ -20,7 +20,7 @@ export const GANCI: Record<string, Ganci> = {
       const sub = val(d, prec, "prezzoSub");
       if (d.ricarico !== undefined && d.ricarico !== null && sub && d.prezzo === undefined) {
         d.prezzo = C.prezzoDaRicarico(sub, d.ricarico);
-      } else if ((d.prezzo !== undefined || d.prezzoSub !== undefined) && d.ricarico === undefined) {
+      } else if ((d.prezzo !== undefined || d.prezzoSub !== undefined) && (d.ricarico === undefined || (!prec && d.ricarico === null))) {
         d.ricarico = C.ricaricoDaPrezzi(val(d, prec, "prezzo"), sub);
       }
       return d;
