@@ -67,7 +67,8 @@ async function avvia() {
     const radice = path.resolve(qui, "..");
     const vite = await createServer({
       configFile: path.resolve(radice, "vite.config.ts"),
-      server: { middlewareMode: true, hmr: { server } },
+      // allowedHosts: l'anteprima di Replit arriva da domini *.replit.dev, non da localhost
+      server: { middlewareMode: true, hmr: { server }, allowedHosts: true },
       appType: "custom",
     });
     app.use(vite.middlewares);
