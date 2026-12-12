@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu as IconaMenu, X, LogOut, Moon, Sun } from "lucide-react";
+import { Menu as IconaMenu, X, LogOut, Moon, Sun, CircleHelp } from "lucide-react";
 import { useSessione, applicaTema } from "@/lib/sessione";
 import { api } from "@/lib/api";
 import { MENU, BARRA_TELEFONO, type VoceMenu } from "@/lib/menu";
@@ -75,6 +75,10 @@ export function Layout({ children }: { children: ReactNode }) {
         <p className="truncate text-sm font-medium">{utente?.nome}</p>
         <p className="truncate text-xs text-slate-500">{NOMI_RUOLI[utente?.ruolo as Ruolo]}</p>
       </Link>
+      <a href="/api/guida.pdf" target="_blank" rel="noopener" title="Guida al gestionale (PDF)" aria-label="Guida al gestionale (PDF)"
+        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+        <CircleHelp className="h-4 w-4" />
+      </a>
       <PulsanteIcona etichetta="Cambia tema" onClick={cambiaTema}><Moon className="h-4 w-4 dark:hidden" /><Sun className="hidden h-4 w-4 dark:block" /></PulsanteIcona>
       <PulsanteIcona etichetta="Esci" onClick={esci}><LogOut className="h-4 w-4" /></PulsanteIcona>
     </div>
