@@ -343,7 +343,7 @@ export const RISORSE: Record<string, DefRisorsa> = {
     campi: [
       rel("cantiereId", "Cantiere", "cantieri", { obbligatorio: true, nascosto: true }),
       sel("tipo", "Tipo", K.TIPI_COSTO, { obbligatorio: true, inElenco: true }),
-      sel("gruppo", "Gruppo", [{ valore: "opere", etichetta: "Opere" }, { valore: "materiali", etichetta: "Materiali" }], { predefinito: "opere" }),
+      sel("gruppo", "Gruppo", [{ valore: "opere", etichetta: "Opere" }, { valore: "materiali", etichetta: "Materiali" }]),
       t("descrizione", "Descrizione", { inElenco: true, intera: true }), t("previsto", "Previsto", { tipo: "euro", inElenco: true }),
       t("effettivo", "Effettivo", { tipo: "euro", inElenco: true }), t("pagato", "Pagato", { tipo: "siNo", inElenco: true }),
       t("data", "Data", { tipo: "data", inElenco: true }),
