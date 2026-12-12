@@ -53,7 +53,10 @@ export async function creaBozzaDaSopralluogo(praticaId: number, utenteId: number
   const categorie = await db.select().from(schema.prezzarioCategorie).orderBy(asc(schema.prezzarioCategorie.ordine));
 
   return db.transaction(async (tx) => {
-    const numero = await prossimoNumeroPreventivo(tx);
+    const numero = await prossimoNumeroPreventivo(tx); // prende anche il blocco: due conferme insieme non creano doppioni
+    const [gia] = await tx.select({ id: schema.preventivi.id }).from(schema.preventivi)
+      .where(and(eq(schema.preventivi.praticaId, praticaId), isNull(schema.preventivi.eliminatoIl))).limit(1);
+    if (gia) return gia.id;
     const [p] = await tx.insert(schema.preventivi).values({
       numero,
       clienteId: pratica.clienteId,

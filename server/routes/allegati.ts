@@ -10,6 +10,7 @@ import { ah, idParam, nonTrovato, registra, vietato, richiestaErrata, nomeFileSi
 import { RISORSE } from "../../shared/risorse";
 import { puo, type Permesso } from "../../shared/permessi";
 import { puoVedereCantiere } from "../crud";
+import { clienteVisibile, praticaVisibile } from "../moduli/clienti/ambito";
 
 export const MAX_MB = 50;
 const TIPI_AMMESSI = /^(image\/|audio\/|video\/|application\/pdf|text\/(plain|csv)|application\/(vnd\.openxmlformats|vnd\.ms-excel|msword|vnd\.oasis|zip|x-zip|octet-stream))/;
@@ -68,6 +69,21 @@ export async function controllaAccessoEntita(req: Request, tipo: string, id: num
   if (req.utente!.ruolo === "tecnico_cantiere") {
     const c = await cantiereDi(tipo, id);
     if (c !== null && !(await puoVedereCantiere(req, c))) throw vietato();
+  }
+  // il Commerciale vede solo i file di clienti, pratiche, sopralluoghi e preventivi propri
+  if (req.utente!.ruolo === "commerciale") {
+    if (tipo === "clienti") await clienteVisibile(req, id);
+    else if (tipo === "pratiche") await praticaVisibile(req, id);
+    else if (tipo === "sopralluoghi") {
+      const [s] = await db.select({ p: schema.sopralluoghi.praticaId }).from(schema.sopralluoghi).where(eq(schema.sopralluoghi.id, id));
+      if (!s) throw nonTrovato("Sopralluogo");
+      await praticaVisibile(req, s.p);
+    } else if (tipo === "preventivi") {
+      const [p] = await db.select({ pr: schema.preventivi.praticaId, cl: schema.preventivi.clienteId }).from(schema.preventivi).where(eq(schema.preventivi.id, id));
+      if (!p) throw nonTrovato("Preventivo");
+      if (p.pr) await praticaVisibile(req, p.pr);
+      else await clienteVisibile(req, p.cl);
+    }
   }
 }
 
