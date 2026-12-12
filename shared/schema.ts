@@ -480,6 +480,7 @@ export const ordini = pgTable("ordini", {
   indirizzoConsegna: text(),
   stato: text().default("bozza").notNull(), // bozza | inviato | consegnato
   note: text(),
+  selezioneId: integer(), // scelta materiali da cui è stato generato
 }, (t) => [index().on(t.cantiereId), index().on(t.fornitoreId)]);
 
 export const ordineRighe = pgTable("ordine_righe", {
