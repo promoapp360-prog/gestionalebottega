@@ -1,6 +1,6 @@
 // Notifiche (campanella): calcolate quando l'utente apre l'app, senza processi sempre accesi.
 import type { Express, Request } from "express";
-import { and, desc, eq, inArray, isNull, lt, lte, not, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, lte, not, or, sql } from "drizzle-orm";
 import { db, schema } from "../db";
 import { richiedi } from "../auth";
 import { ah, idParam } from "../util";
@@ -65,7 +65,7 @@ async function generaNotifiche(req: Request) {
     for (const x of p) nuove.push({ chiave: `fermo-${x.id}-${x.modificatoIl.toISOString().slice(0, 10)}`, tipo: "preventivo", testo: `Preventivo ${x.numero} fermo da più di ${cfg.giorniFermo} giorni`, link: `/preventivi/${x.id}` });
   }
   const prom = await db.select().from(schema.promemoria)
-    .where(and(isNull(schema.promemoria.eliminatoIl), eq(schema.promemoria.fatto, false), eq(schema.promemoria.utenteId, u.id), lte(schema.promemoria.dataOra, new Date(Date.now() + 3600_000)))).limit(50);
+    .where(and(isNull(schema.promemoria.eliminatoIl), eq(schema.promemoria.fatto, false), or(eq(schema.promemoria.utenteId, u.id), and(isNull(schema.promemoria.utenteId), eq(schema.promemoria.creatoDa, u.id))), lte(schema.promemoria.dataOra, new Date(Date.now() + 3600_000)))).limit(50);
   for (const x of prom) nuove.push({ chiave: `prom-${x.id}`, tipo: "promemoria", testo: `Promemoria: ${x.testo}`, link: "/promemoria" });
 
   if (nuove.length) {
