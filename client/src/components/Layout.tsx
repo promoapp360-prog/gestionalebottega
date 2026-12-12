@@ -4,6 +4,7 @@ import { Menu as IconaMenu, X, LogOut, Moon, Sun } from "lucide-react";
 import { useSessione, applicaTema } from "@/lib/sessione";
 import { api } from "@/lib/api";
 import { MENU, BARRA_TELEFONO, type VoceMenu } from "@/lib/menu";
+import { PERCORSI_ATTIVI } from "@/rotte";
 import { NOMI_RUOLI, type Ruolo } from "@shared/permessi";
 import { cx, PulsanteIcona } from "./ui";
 import { Campanella } from "./Campanella";
@@ -45,7 +46,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const [posizione] = useLocation();
   const [menuAperto, setMenuAperto] = useState(false);
   useEffect(() => setMenuAperto(false), [posizione]);
-  const gruppi = MENU.map((g) => ({ ...g, voci: g.voci.filter((v) => puo(v.permesso)) })).filter((g) => g.voci.length);
+  const gruppi = MENU.map((g) => ({ ...g, voci: g.voci.filter((v) => puo(v.permesso) && PERCORSI_ATTIVI.has(v.href) && (v.href !== "/assistente" || (utente as any)?.assistente)) })).filter((g) => g.voci.length);
   const tutte = gruppi.flatMap((g) => g.voci);
   const barra = BARRA_TELEFONO.map((h) => tutte.find((v) => v.href === h)).filter(Boolean).slice(0, 4) as VoceMenu[];
 
