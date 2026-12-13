@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, ClipboardList, FileText, BookOpen, HardHat, ShoppingCart, Warehouse, Truck, Wrench,
   Building2, Library, Palette, FolderOpen, Handshake, UserCog, Hammer, CalendarDays, Receipt, Wallet, Bell, History,
-  Trash2, Settings, FileSignature, Briefcase, Files, Sparkles, type LucideIcon,
+  Trash2, Settings, FileSignature, Briefcase, Files, Sparkles, UserPlus, type LucideIcon,
 } from "lucide-react";
 import type { Permesso } from "@shared/permessi";
 
@@ -12,6 +12,7 @@ export const MENU: GruppoMenu[] = [
   {
     voci: [
       { href: "/", etichetta: "Bacheca", icona: LayoutDashboard, permesso: "bacheca" },
+      { href: "/contatti", etichetta: "Contatti", icona: UserPlus, permesso: "contatti" },
       { href: "/clienti", etichetta: "Clienti", icona: Users, permesso: "clienti" },
       { href: "/pratiche", etichetta: "Pratiche", icona: ClipboardList, permesso: "pratiche" },
       { href: "/preventivi", etichetta: "Preventivi", icona: FileText, permesso: "preventiviLeggi" },
@@ -59,4 +60,4 @@ export const MENU: GruppoMenu[] = [
 ];
 
 /** Voci della barra in basso sul telefono (le prime 4 permesse; la quinta è "Menu"). */
-export const BARRA_TELEFONO = ["/", "/pratiche", "/cantieri", "/preventivi", "/clienti", "/presenze", "/promemoria"];
+export const BARRA_TELEFONO = ["/", "/pratiche", "/cantieri", "/preventivi", "/contatti", "/clienti", "/presenze", "/promemoria"];

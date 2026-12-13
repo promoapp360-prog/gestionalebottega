@@ -14,6 +14,7 @@ import * as amministrazione from "../moduli/amministrazione";
 import * as cassa from "../moduli/cassa";
 import * as sistema from "../moduli/sistema";
 import * as assistente from "../moduli/assistente";
+import * as contatti from "../moduli/contatti";
 
 // Ogni modulo registra le sue rotte specifiche PRIMA delle risorse generiche,
 // così /api/<risorsa>/<azione> non viene preso per /api/<risorsa>/:id.
@@ -23,6 +24,6 @@ export function registraRotte(app: Express) {
   rotteEmail(app);
   rotteImporta(app);
   rotteNotifiche(app);
-  for (const m of [clienti, prezzario, preventivi, cantieri, magazzino, amministrazione, cassa, sistema, assistente]) m.rotte(app);
+  for (const m of [contatti, clienti, prezzario, preventivi, cantieri, magazzino, amministrazione, cassa, sistema, assistente]) m.rotte(app);
   rotteRisorse(app);
 }

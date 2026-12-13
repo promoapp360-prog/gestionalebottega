@@ -12,6 +12,29 @@ export const STATI_PRATICA = op({
   archiviata: "Archiviata",
 });
 
+// Contatti: richieste in arrivo (Meta, sito, telefono) prima che diventino clienti.
+export const STATI_CONTATTO = op({
+  nuovo: "Nuovo",
+  contattato: "Contattato",
+  appuntamento: "Sopralluogo fissato",
+  cliente: "Diventato cliente",
+  perso: "Perso",
+});
+/** Stati ancora da lavorare: sono le colonne della lavagna. */
+export const STATI_CONTATTO_APERTI = ["nuovo", "contattato", "appuntamento"];
+export const FONTI_CONTATTO = op({
+  meta: "Facebook / Instagram",
+  sito: "Sito web",
+  telefono: "Telefonata",
+  passaparola: "Passaparola",
+  altro: "Altro",
+});
+export const TIPI_ATTIVITA_CONTATTO = op({ nota: "Nota", telefonata: "Telefonata", whatsapp: "WhatsApp", email: "Email", incontro: "Incontro" });
+export const MOTIVI_PERSO = [
+  "Non risponde", "Prezzo troppo alto", "Ha scelto un'altra impresa", "Fuori zona",
+  "Lavoro non adatto a noi", "Non più interessato", "Contatto non valido", "Altro",
+];
+
 export const STATI_PREVENTIVO = op({
   da_fare: "Da fare",
   in_esecuzione: "In esecuzione",

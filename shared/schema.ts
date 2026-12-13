@@ -79,6 +79,44 @@ export const contattiCliente = pgTable("contatti_cliente", {
   email: text(),
 }, (t) => [index().on(t.clienteId)]);
 
+// ---------- contatti: richieste in arrivo, prima che diventino clienti ----------
+export const contatti = pgTable("contatti", {
+  ...base(),
+  nome: text(),
+  cognome: text(),
+  telefono: text(),
+  email: text(),
+  citta: text(),
+  richiesta: text(), // cosa chiede, con le sue parole
+  stato: text().default("nuovo").notNull(), // nuovo | contattato | appuntamento | cliente | perso
+  motivoPerso: text(),
+  fonte: text().default("altro").notNull(), // meta | sito | telefono | passaparola | altro
+  assegnatoA: integer().references(() => utenti.id),
+  ordine: integer().default(0).notNull(),
+  ricevutoIl: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  primoContattoIl: timestamp({ withTimezone: true }), // quando è uscito da "nuovo": misura i tempi di risposta
+  chiusoIl: timestamp({ withTimezone: true }),
+  clienteId: integer().references(() => clienti.id), // dopo "Trasforma in cliente"
+  praticaId: integer(),
+  // dati della campagna Meta (Facebook / Instagram)
+  metaLeadId: text(),
+  metaModulo: text(),
+  metaCampagna: text(),
+  metaGruppo: text(),
+  metaAnnuncio: text(),
+  metaPiattaforma: text(),
+  metaRisposte: jsonb().$type<{ domanda: string; risposta: string }[]>(),
+  metaDaLeggere: boolean().default(false).notNull(), // arrivato l'avviso ma non ancora i dati
+}, (t) => [uniqueIndex().on(t.metaLeadId), index().on(t.stato), index().on(t.assegnatoA)]);
+
+export const contattoAttivita = pgTable("contatto_attivita", {
+  ...base(),
+  contattoId: integer().notNull().references(() => contatti.id),
+  tipo: text().notNull(), // nota | telefonata | whatsapp | email | incontro | sistema
+  testo: text().notNull(),
+  autore: text(),
+}, (t) => [index().on(t.contattoId)]);
+
 // ---------- pratiche e sopralluogo ----------
 export const pratiche = pgTable("pratiche", {
   ...base(),
@@ -657,6 +695,7 @@ export const promemoria = pgTable("promemoria", {
   dataOra: timestamp({ withTimezone: true }).notNull(),
   clienteId: integer(),
   cantiereId: integer(),
+  contattoId: integer(),
   utenteId: integer(),
   fatto: boolean().default(false).notNull(),
 }, (t) => [index().on(t.dataOra)]);
@@ -712,6 +751,7 @@ export const impostazioniAzienda = pgTable("impostazioni_azienda", {
   configEmail: jsonb().$type<Record<string, unknown>>().default({}),
   testiEmail: jsonb().$type<Record<string, { oggetto: string; testo: string }>>().default({}),
   avvisi: jsonb().$type<Record<string, unknown>>().default({}),
+  contatti: jsonb().$type<Record<string, unknown>>().default({}),
 });
 
 export const impostazioniStampe = pgTable("impostazioni_stampe", {

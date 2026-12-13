@@ -8,6 +8,8 @@ export interface Rotta { percorso: string; permesso: Permesso; Pagina: LazyExoti
 const ELENCO: { percorso: string; file: string; permesso: Permesso }[] = [
   { percorso: "/", file: "Bacheca", permesso: "bacheca" },
   // fase 2
+  { percorso: "/contatti", file: "contatti/Contatti", permesso: "contatti" },
+  { percorso: "/contatti/:id", file: "contatti/SchedaContatto", permesso: "contatti" },
   { percorso: "/clienti", file: "clienti/Clienti", permesso: "clienti" },
   { percorso: "/clienti/:id", file: "clienti/SchedaCliente", permesso: "clienti" },
   { percorso: "/pratiche", file: "pratiche/Pratiche", permesso: "pratiche" },

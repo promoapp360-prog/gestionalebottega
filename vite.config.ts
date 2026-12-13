@@ -15,5 +15,5 @@ export default defineConfig({
     },
   },
   build: { outDir: path.resolve(dir, "dist/public"), emptyOutDir: true, chunkSizeWarningLimit: 1500 },
-  test: { root: dir, include: ["shared/**/*.test.ts"] },
+  test: { root: dir, include: ["shared/**/*.test.ts", "server/**/*.test.ts"] },
 } as any);

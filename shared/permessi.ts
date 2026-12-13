@@ -16,6 +16,10 @@ const DIREZIONE: Ruolo[] = ["titolare", "amministratore"];
 
 export const PERMESSI = {
   bacheca: [...RUOLI],
+  // contatti in arrivo (Meta, sito, telefono): il Commerciale vede i suoi e quelli non ancora assegnati
+  contatti: ["titolare", "amministratore", "commerciale"],
+  // vedere i contatti di tutti e assegnarli ad altri
+  contattiTutti: DIREZIONE,
   clienti: ["titolare", "amministratore", "ufficio_tecnico", "commerciale"],
   pratiche: ["titolare", "amministratore", "ufficio_tecnico", "commerciale"],
   sopralluoghi: ["titolare", "amministratore", "ufficio_tecnico", "commerciale"],

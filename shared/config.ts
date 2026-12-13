@@ -86,3 +86,17 @@ export function configStampa(tipo: string, salvata?: Partial<ConfigStampa> | nul
 export function configPreventivi(salvata?: Partial<ConfigPreventivi> | null): ConfigPreventivi {
   return { ...CONFIG_PREVENTIVI, ...(salvata ?? {}) };
 }
+
+// ---------- contatti ----------
+export interface ConfigContatti {
+  /** a chi vanno i contatti che arrivano da soli (Meta): a nessuno, sempre alla stessa persona, a turno tra i commerciali */
+  assegnazione: "nessuno" | "fisso" | "rotazione";
+  utenteId: number | null;
+  /** email di avviso a ogni nuovo contatto (all'indirizzo "Email avvisi" dei dati aziendali) */
+  avvisoEmail: boolean;
+}
+export const CONFIG_CONTATTI: ConfigContatti = { assegnazione: "nessuno", utenteId: null, avvisoEmail: true };
+export function configContatti(salvata?: Partial<ConfigContatti> | null): ConfigContatti {
+  const c = { ...CONFIG_CONTATTI, ...(salvata ?? {}) };
+  return { assegnazione: c.assegnazione, utenteId: c.utenteId ?? null, avvisoEmail: c.avvisoEmail !== false };
+}

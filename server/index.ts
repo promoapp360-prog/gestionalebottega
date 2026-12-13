@@ -35,7 +35,13 @@ app.use(
     crossOriginEmbedderPolicy: false,
   }),
 );
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({
+  limit: "10mb",
+  // Meta firma il corpo esatto dell'avviso: per controllare la firma serve così com'è arrivato
+  verify: (req, _res, buf) => {
+    if (req.url?.startsWith("/api/meta/webhook")) (req as any).corpoGrezzo = Buffer.from(buf);
+  },
+}));
 app.use(express.urlencoded({ extended: false, limit: "1mb" }));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));

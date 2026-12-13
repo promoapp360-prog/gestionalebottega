@@ -22,7 +22,7 @@ Si usa dal telefono in cantiere come dal computer in ufficio. Interfaccia in ita
 | **Titolare** | Tutto, compresi svuotare il cestino e ripristinare una copia di sicurezza. |
 | **Amministratore** | Tutto tranne svuotare il cestino e ripristinare le copie. |
 | **Ufficio tecnico** | Clienti, pratiche, sopralluoghi, prezzario, preventivi, cantieri, ordini, magazzino, mezzi, presenze. Non vede economica, cassa, fatture e margini. |
-| **Commerciale** | Solo i propri clienti e le proprie pratiche, sopralluoghi e preventivi (in sola lettura, senza prezzi interni). |
+| **Commerciale** | I contatti assegnati a lui e quelli liberi; solo i propri clienti e le proprie pratiche, sopralluoghi e preventivi (in sola lettura, senza prezzi interni). |
 | **Tecnico di cantiere** | Solo i cantieri a cui è assegnato: documenti, rapportini, presenze. Nessun importo interno. |
 
 I permessi sono controllati sul server: i campi riservati (prezzi di acquisto e subappalto, margini, note interne) non escono mai dalle API verso chi non può vederli.
@@ -30,6 +30,7 @@ I permessi sono controllati sul server: i campi riservati (prezzi di acquisto e 
 ## Cosa c'è dentro
 
 - **Bacheca**: promemoria del giorno, pratiche e preventivi da seguire, cantieri attivi, scadenze.
+- **Contatti**: le richieste in arrivo prima che diventino clienti. I moduli delle campagne Facebook e Instagram arrivano da soli (collegamento diretto a Meta); stati, assegnazione, storico di telefonate e note, promemoria, "Trasforma in cliente" che apre la pratica, resoconto per campagna.
 - **Clienti e pratiche**: anagrafiche con più contatti, lavagna delle pratiche per stato, allegati.
 - **Sopralluogo**: misure per piano e stanza, infissi, lavorazioni; salvataggio automatico; PDF da firmare; alla conferma crea la bozza del preventivo.
 - **Prezzario**: categorie e voci con prezzo di subappalto e ricarico; importazione ed esportazione CSV.
@@ -54,9 +55,14 @@ Vanno in **Tools > Secrets**. Nel repo c'è solo `.env.example` con i nomi; non 
 | `BACKUP_TOKEN` | sì | Stringa casuale di 64 caratteri. Permette di scaricare la copia di sicurezza da `GET /api/backup?token=...` senza accedere. |
 | `ADMIN_PASSWORD` | no | Password iniziale del Titolare usata da `npm run seed`. Se manca: `promoapp`. |
 | `ANTHROPIC_API_KEY` | no | Attiva l'assistente AI. Senza, la voce "Assistente" non compare. |
+| `META_APP_SECRET` | no | Chiave segreta dell'app Meta: controlla la firma degli avvisi in arrivo. |
+| `META_VERIFY_TOKEN` | no | Parola scelta da te, da riscrivere uguale nella pagina Webhooks di Meta. |
+| `META_PAGE_TOKEN` | no | Token di lunga durata della pagina Facebook: legge i dati dei contatti. |
 | `STORAGE_BUCKET_ID` | no | Bucket preciso dell'Object Storage. Se manca si usa quello predefinito collegato all'app. |
 
 **Object Storage**: va attivato dal pannello "Object Storage" di Replit. Lì finiscono foto, PDF e allegati. Fuori da Replit (prove in locale) i file vengono salvati nel database.
+
+**Meta**: i tre Secrets `META_...` servono solo per ricevere i contatti delle campagne. I passaggi sono in [docs/COLLEGAMENTO_META.md](docs/COLLEGAMENTO_META.md). Senza, la sezione Contatti funziona lo stesso con l'inserimento a mano.
 
 **Email**: il server SMTP non è un Secret. Si imposta dall'app in **Impostazioni > Email**; la password viene salvata cifrata.
 
@@ -98,7 +104,7 @@ server/
   crud.ts              rotte generiche per le risorse descritte in shared/risorse.ts
   moduli/              rotte specifiche di ogni area
   pdf/                 stampe con pdfkit (preventivo, sopralluogo, ordini, cantiere, presenze, cassa)
-  integrazioni/        punti di aggancio per servizi esterni (assistente, banca, fatturazione elettronica)
+  integrazioni/        punti di aggancio per servizi esterni (assistente, banca, fatturazione elettronica, Meta)
   storage.ts           archivio file: Object Storage di Replit o database
 shared/
   schema.ts            tabelle Drizzle
@@ -128,6 +134,7 @@ scripts/seed.ts        dati iniziali
 | WhatsApp | Pulsanti che aprono la chat con il testo già scritto (link `wa.me`). | `client/src/components/Comuni.tsx` |
 | Banca | Importazione di estratti conto CSV o Excel, con i doppioni saltati. | `server/integrazioni/banca.ts` |
 | Fatturazione elettronica | Registro manuale, "Segna come trasmessa" con identificativo esterno, importazione da file. | `server/integrazioni/fatturazione.ts` |
+| Meta (Facebook e Instagram) | Collegamento diretto già attivo: avviso firmato su `/api/meta/webhook`, lettura dei contatti dalla Graph API. | `server/integrazioni/meta.ts` |
 | Email | Invio con il server SMTP dell'ufficio (Impostazioni > Email). | `server/email.ts` |
 
 ## Limiti noti

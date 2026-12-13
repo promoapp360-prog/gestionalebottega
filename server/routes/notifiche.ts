@@ -53,6 +53,16 @@ async function generaNotifiche(req: Request) {
       .where(and(isNull(schema.pratiche.eliminatoIl), eq(schema.pratiche.commercialeId, u.id), not(eq(schema.pratiche.creatoDa, u.id)))).limit(50);
     for (const x of p) nuove.push({ chiave: `pratica-${x.id}`, tipo: "pratica", testo: `Ti è stata assegnata la pratica: ${x.titolo || x.descrizione?.slice(0, 60) || x.id}`, link: `/pratiche/${x.id}` });
   }
+  if (puo(u.ruolo, "contatti")) {
+    // contatti nuovi: i miei e, per chi li smista, quelli non ancora assegnati
+    const K = schema.contatti;
+    const di = puo(u.ruolo, "contattiTutti") || u.ruolo === "commerciale" ? or(eq(K.assegnatoA, u.id), isNull(K.assegnatoA)) : eq(K.assegnatoA, u.id);
+    const nuovi = await db.select().from(K).where(and(isNull(K.eliminatoIl), eq(K.stato, "nuovo"), di)).orderBy(desc(K.id)).limit(50);
+    for (const x of nuovi) {
+      const nome = [x.nome, x.cognome].filter(Boolean).join(" ") || x.telefono || x.email || `n. ${x.id}`;
+      nuove.push({ chiave: `contatto-${x.id}`, tipo: "contatto", testo: `Nuovo contatto${x.fonte === "meta" ? " da Facebook / Instagram" : ""}: ${nome}`, link: `/contatti/${x.id}` });
+    }
+  }
   if (u.ruolo === "ufficio_tecnico") {
     const p = await db.select().from(schema.pratiche).where(and(isNull(schema.pratiche.eliminatoIl), eq(schema.pratiche.stato, "ufficio_tecnico"))).limit(50);
     for (const x of p) nuove.push({ chiave: `pratica-ut-${x.id}`, tipo: "pratica", testo: `Pratica da lavorare: ${x.titolo || x.id}`, link: `/pratiche/${x.id}` });

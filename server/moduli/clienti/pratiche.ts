@@ -30,7 +30,7 @@ const sPratica = z.object({
   stato: z.enum(STATI).optional(),
 });
 
-async function controllaCommerciale(req: Request, id: number) {
+export async function controllaCommerciale(req: Request, id: number) {
   if (eCommerciale(req) && id !== req.utente!.id) throw richiestaErrata("Come commerciale puoi assegnare la pratica solo a te stesso.");
   const [u] = await db.select().from(U).where(and(eq(U.id, id), eq(U.attivo, true), isNull(U.eliminatoIl)));
   if (!u || !RUOLI_COMMERCIALE.includes(u.ruolo)) throw richiestaErrata("Scegli un commerciale valido.");

@@ -35,6 +35,24 @@ const SEZIONI: Sezione[] = [
     ],
   },
   {
+    titolo: "Contatti",
+    permesso: "contatti",
+    testo: [
+      "Le richieste in arrivo, prima che diventino clienti: chi compila un modulo su Facebook o Instagram, chi telefona, chi scrive dal sito.",
+      "- I contatti delle campagne Facebook e Instagram arrivano da soli, con la campagna di provenienza. Gli altri si aggiungono con \"Nuovo contatto\".",
+      "- Un contatto nuovo compare anche nella campanella. Conviene richiamarlo in fretta: la scheda mostra da quanto tempo aspetta.",
+      "- Dalla scheda: pulsanti Chiama, WhatsApp ed Email. Dopo ogni telefonata o messaggio usa \"Aggiungi allo storico\": resta scritto chi ha fatto cosa e quando.",
+      "- \"Ricordami di richiamare\" crea un promemoria per chi non ha risposto.",
+      "Stati",
+      "- Nuovo, Contattato, Sopralluogo fissato: sono i contatti da seguire. Si cambiano dalla scheda o trascinandoli nella Lavagna.",
+      "- \"Trasforma in cliente\" crea il cliente e apre la sua pratica con la richiesta già scritta: non si riscrive niente.",
+      "- \"Segna come perso\" chiede il motivo.",
+      "Il Commerciale vede i contatti assegnati a lui e quelli non ancora assegnati; lavorandone uno libero lo prende in carico.",
+      "Resoconto",
+      "La vista Resoconto mostra, per ogni provenienza e campagna, quanti contatti sono arrivati, quanti sono diventati clienti e lavori, e i motivi di quelli persi.",
+    ],
+  },
+  {
     titolo: "Clienti",
     permesso: "clienti",
     testo: [

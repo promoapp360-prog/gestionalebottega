@@ -51,6 +51,7 @@ export const TABELLE: Record<string, any> = {
 
 // Tabelle con pagine dedicate ma che finiscono comunque nel cestino.
 export const TABELLE_CESTINO: Record<string, { tabella: any; etichetta: string; titolo: (r: any) => string; permesso: any }> = {
+  contatti: { tabella: schema.contatti, etichetta: "Contatti", titolo: (r) => [r.nome, r.cognome].filter(Boolean).join(" ") || r.telefono || r.email || `Contatto ${r.id}`, permesso: "contatti" },
   pratiche: { tabella: schema.pratiche, etichetta: "Pratiche", titolo: (r) => r.titolo || `Pratica ${r.id}`, permesso: "pratiche" },
   preventivi: { tabella: schema.preventivi, etichetta: "Preventivi", titolo: (r) => `${r.numero} ${r.oggetto ?? ""}`, permesso: "preventiviScrivi" },
   cantieri: { tabella: schema.cantieri, etichetta: "Cantieri", titolo: (r) => r.nome || r.indirizzo || `Cantiere ${r.id}`, permesso: "cantieriScrivi" },
