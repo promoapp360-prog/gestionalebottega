@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ErroreApi } from "./api";
+import { dimenticaDati } from "./fuoriLinea";
 import type { Permesso } from "@shared/permessi";
 
 export interface Utente {
@@ -48,7 +49,10 @@ export function SessioneProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    const f = () => qc.setQueryData(["io"], null);
+    const f = () => {
+      qc.setQueryData(["io"], null);
+      dimenticaDati();
+    };
     window.addEventListener("sessione-scaduta", f);
     return () => window.removeEventListener("sessione-scaduta", f);
   }, [qc]);
@@ -67,6 +71,7 @@ export function SessioneProvider({ children }: { children: ReactNode }) {
       await api.post("/api/uscita").catch(() => {});
       qc.clear();
       qc.setQueryData(["io"], null);
+      await dimenticaDati();
     },
   };
   return <Contesto.Provider value={valore}>{children}</Contesto.Provider>;

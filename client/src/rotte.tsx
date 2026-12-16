@@ -63,3 +63,21 @@ export const ROTTE: Rotta[] = ELENCO.filter((r) => PAGINE[`./pages/${r.file}.tsx
 
 /** Percorsi realmente disponibili (per nascondere dal menu le voci non ancora presenti). */
 export const PERCORSI_ATTIVI = new Set(ROTTE.map((r) => r.percorso));
+
+/**
+ * Scarica in sottofondo il codice di tutte le pagine, una alla volta, quando il dispositivo è libero:
+ * così il passaggio da una sezione all'altra è immediato e le pagine si aprono anche senza rete.
+ */
+let precaricate = false;
+export function precaricaPagine() {
+  if (precaricate || (navigator as any).connection?.saveData) return;
+  precaricate = true;
+  const fila = ELENCO.map((r) => PAGINE[`./pages/${r.file}.tsx`]).filter(Boolean);
+  const libero: (f: () => void) => void = (window as any).requestIdleCallback ?? ((f) => setTimeout(f, 200));
+  const prossima = () => {
+    const carica = fila.shift();
+    if (!carica) return;
+    carica().catch(() => {}).finally(() => libero(prossima));
+  };
+  setTimeout(() => libero(prossima), 1500);
+}

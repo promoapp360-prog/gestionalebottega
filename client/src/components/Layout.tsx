@@ -8,6 +8,7 @@ import { PERCORSI_ATTIVI } from "@/rotte";
 import { NOMI_RUOLI, type Ruolo } from "@shared/permessi";
 import { cx, PulsanteIcona } from "./ui";
 import { Campanella } from "./Campanella";
+import { StatoRete } from "./StatoRete";
 
 function attiva(href: string, posizione: string) {
   return href === "/" ? posizione === "/" : posizione === href || posizione.startsWith(href + "/");
@@ -110,7 +111,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </header>
 
       <main id="contenuto" className="min-w-0 flex-1 px-3 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-10 lg:pt-6">
-        <div className="mx-auto max-w-7xl">{children}</div>
+        <div className="mx-auto max-w-7xl"><StatoRete />{children}</div>
         <div className="mt-10 lg:hidden"><Firma /></div>
       </main>
 

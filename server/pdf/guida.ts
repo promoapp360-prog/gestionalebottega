@@ -25,6 +25,20 @@ const SEZIONI: Sezione[] = [
     ],
   },
   {
+    titolo: "Lavorare senza connessione",
+    testo: [
+      "Il gestionale si apre e si consulta anche senza rete, per esempio in cantiere o in un seminterrato.",
+      "- Cosa si vede: le pagine e le schede già aperte almeno una volta su quel telefono o computer, con gli ultimi dati scaricati. Quello che non è mai stato aperto lì compare appena torna la rete.",
+      "- In alto compare l'avviso \"Sei senza connessione\" con il numero di modifiche da inviare.",
+      "- Cosa si può fare: inserire e modificare contatti, clienti, pratiche, promemoria, righe e schede in genere; caricare foto e file; compilare il sopralluogo. Le modifiche restano salvate sul dispositivo e partono da sole al ritorno della rete, nell'ordine in cui sono state fatte.",
+      "- Dopo aver salvato senza rete compare un avviso azzurro: la finestra si può chiudere, non serve salvare di nuovo.",
+      "- Cosa ha bisogno della rete: accesso con la password, PDF, invio di email, importazioni, assistente, salvataggio del preventivo, conferma del sopralluogo, impostazioni.",
+      "- Se il server rifiuta una modifica fatta senza rete (per esempio perché nel frattempo la scheda è stata eliminata) compare un avviso rosso con il pulsante Vedi: si può riprovare o scartare.",
+      "- Se due persone modificano lo stesso campo, vale l'ultima modifica arrivata al server.",
+      "Uscendo con il pulsante Esci i dati salvati sul dispositivo vengono cancellati. Per lavorare senza rete bisogna quindi restare collegati.",
+    ],
+  },
+  {
     titolo: "Bacheca",
     permesso: "bacheca",
     testo: [

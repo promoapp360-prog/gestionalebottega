@@ -120,6 +120,8 @@ scripts/seed.ts        dati iniziali
 - **Una sola porta**: in sviluppo Vite gira come middleware dentro Express.
 - **Leggero**: pensato per 1 vCPU e 0,5 GB di RAM. I PDF si fanno con `pdfkit`, senza browser. Le immagini vengono ridotte a 1600 px nel browser prima del caricamento. Gli elenchi sono paginati.
 - **Sicurezza**: cookie `httpOnly`, `secure` in produzione, `sameSite=lax`, `trust proxy` = 1, intestazioni `helmet`.
+- **Senza connessione**: il service worker (`client/public/sw.js`) tiene sul dispositivo la pagina e tutti i file del programma. Gli ultimi dati visti restano in IndexedDB e ricompaiono subito, anche senza rete. I salvataggi semplici fatti senza rete entrano in una coda (`client/src/lib/fuoriLinea.ts`, regole in `coda-regole.ts`) e partono da soli al ritorno della connessione; il sopralluogo tiene una bozza locale. Ogni modifica in coda porta un identificativo: il server lo registra nella tabella `richieste_ricevute` e non la applica due volte.
+- **Velocità**: risposte compresse, codice delle pagine scaricato in sottofondo dopo l'accesso, profilo utente tenuto in memoria per 20 secondi, scadenza della sessione rinnovata al massimo una volta l'ora (non a ogni richiesta).
 - **Date e importi**: fuso Europe/Rome, date gg/mm/aaaa, importi come 1.234,56 €.
 - **Eliminazioni**: tutto va nel cestino e si può ripristinare. Ogni modifica è scritta in cronologia.
 - **Scadenze**: senza cron. Avvisi e scadenze si calcolano quando si apre la pagina o la bacheca.
@@ -142,6 +144,7 @@ scripts/seed.ts        dati iniziali
 - La copia di sicurezza contiene tutti i dati del database ma non i file dell'Object Storage, che Replit conserva a parte. Il ripristino legge il file intero in memoria: va bene per archivi di qualche decina di MB.
 - Nei modelli di stampa la firma è un campo sì/no (spazio firma), senza testo personalizzato.
 - Il costo del personale calcolato dalle presenze riguarda gli operai. Gli artigiani compaiono nelle presenze ma il loro costo si inserisce come costo di cantiere.
+- Senza connessione si vedono solo le pagine già aperte su quel dispositivo e non si possono salvare i preventivi, creare PDF, inviare email o fare importazioni. Se due persone modificano lo stesso campo vale l'ultima modifica arrivata. Dopo un salvataggio senza rete la finestra resta aperta: si chiude a mano.
 - Dopo la conferma del sopralluogo, le modifiche successive al sopralluogo non aggiornano il preventivo già creato (un avviso lo ricorda).
 
 ---

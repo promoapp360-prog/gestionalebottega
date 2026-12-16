@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Calculator, Check, CheckCircle2, CloudOff, FileText, Loader2, Plus, Printer, RotateCcw, Save, Trash2 } from "lucide-react";
 import { api, useDato } from "@/lib/api";
 import { useSessione } from "@/lib/sessione";
+import { bozze } from "@/lib/fuoriLinea";
 import { useParametro } from "@/lib/url";
 import { Indietro } from "@/components/Comuni";
 import { InputNumero, useElenchi } from "@/components/Campi";
@@ -134,9 +135,23 @@ export default function Sopralluogo({ params }: { params: { id: string } }) {
   const versione = useRef(0);
   const catena = useRef<Promise<void>>(Promise.resolve());
 
+  // bozza rimasta su questo dispositivo (modifiche fatte senza rete e non ancora arrivate al server)
+  const [bozza, setBozza] = useState<Dati | null | undefined>(undefined);
+  useEffect(() => {
+    bozze.apri(praticaId);
+    bozze.leggi(praticaId).then((b) => setBozza(b ?? null));
+  }, [praticaId]);
+
   // caricamento iniziale (una volta sola: poi comanda lo stato locale)
   useEffect(() => {
-    if (!q.data || dati) return;
+    if (!q.data || dati || bozza === undefined) return;
+    if (bozza) {
+      datiRef.current = bozza;
+      setDati(bozza);
+      versione.current++;
+      setStato("modificato"); // parte subito il salvataggio di ciò che era rimasto in sospeso
+      return;
+    }
     const d: Dati = {
       tipoLavoro: q.data.tipoLavoro ?? "interna",
       data: q.data.data ?? null,
@@ -148,7 +163,7 @@ export default function Sopralluogo({ params }: { params: { id: string } }) {
     datiRef.current = d;
     setDati(d);
     setSalvatoIl(q.data.modificatoIl ?? null);
-  }, [q.data]);
+  }, [q.data, bozza]);
 
   const cambia = useCallback((f: (d: Dati) => Dati) => {
     setDati((d) => {
@@ -168,6 +183,7 @@ export default function Sopralluogo({ params }: { params: { id: string } }) {
       if (!d) return;
       const v = versione.current;
       setStato("salvataggio");
+      await bozze.salva(praticaId, d, true);
       try {
         const r = await api.put<{ modificatoIl: string; stanze: { k: string; id: number }[]; infissi: { k: string; id: number }[]; lavorazioni: { k: string; id: number }[] }>(
           `/api/pratiche/${praticaId}/sopralluogo`, d,
@@ -186,8 +202,11 @@ export default function Sopralluogo({ params }: { params: { id: string } }) {
           return n;
         });
         setSalvatoIl(r.modificatoIl);
+        if (versione.current === v) await bozze.togli(praticaId);
         setStato(versione.current === v ? "salvato" : "modificato");
       } catch (e) {
+        // senza rete le misure restano su questo dispositivo: partono appena torna la connessione
+        await bozze.salva(praticaId, datiRef.current);
         setStato("errore");
         throw e;
       }
@@ -220,7 +239,8 @@ export default function Sopralluogo({ params }: { params: { id: string } }) {
     window.addEventListener("beforeunload", prima);
     return () => {
       window.removeEventListener("beforeunload", prima);
-      if (statoRef.current === "modificato" || statoRef.current === "errore") salva().catch(() => {});
+      const ultimo = statoRef.current === "modificato" || statoRef.current === "errore" ? salva() : catena.current;
+      bozze.chiudi(praticaId, ultimo);
       qc.invalidateQueries({ queryKey: ["pratiche"] });
     };
   }, [salva]);
@@ -329,11 +349,11 @@ export default function Sopralluogo({ params }: { params: { id: string } }) {
   })();
 
   const indicatore = (
-    <span className={cx("inline-flex items-center gap-1.5 text-sm", stato === "errore" ? "text-red-600" : stato === "salvato" ? "text-emerald-600" : "text-slate-500")} aria-live="polite">
+    <span className={cx("inline-flex items-center gap-1.5 text-sm", stato === "errore" ? "text-amber-600" : stato === "salvato" ? "text-emerald-600" : "text-slate-500")} aria-live="polite">
       {stato === "salvataggio" && <><Loader2 className="h-4 w-4 animate-spin" /> Salvataggio…</>}
       {stato === "modificato" && <><Save className="h-4 w-4" /> Modifiche in corso…</>}
       {stato === "salvato" && <><Check className="h-4 w-4" /> {salvatoIl ? `Salvato alle ${new Date(salvatoIl).toLocaleTimeString("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" })}` : "Salvato"}</>}
-      {stato === "errore" && <><CloudOff className="h-4 w-4" /> Non salvato: riprovo tra poco</>}
+      {stato === "errore" && <><CloudOff className="h-4 w-4" /> Salvato solo su questo dispositivo: lo invio appena torna la rete</>}
     </span>
   );
 

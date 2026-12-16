@@ -1,4 +1,6 @@
 import { QueryClient, useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { accodabile } from "./coda-regole";
+import { accoda, attendiInvio, InCoda, nuovoRid, reteAssente, segnaRete } from "./fuoriLinea";
 
 export class ErroreApi extends Error {
   constructor(public stato: number, messaggio: string, public dettagli?: unknown) {
@@ -13,12 +15,26 @@ async function richiesta<T>(metodo: string, url: string, corpo?: unknown): Promi
     init.body = JSON.stringify(corpo);
     (init.headers as any)["Content-Type"] = "application/json";
   }
+  // i salvataggi semplici possono aspettare la rete: se non partono restano in coda sul dispositivo
+  const inCoda = metodo !== "GET" && accodabile(metodo, url);
+  const rid = inCoda ? nuovoRid() : null;
+  if (rid) {
+    (init.headers as any)["X-Richiesta-Id"] = rid;
+    // rete già assente: si salva subito sul dispositivo, senza far aspettare
+    if (reteAssente() && (await accoda(metodo as any, url, corpo, rid))) throw new InCoda();
+    await attendiInvio();
+    // con rete debole non si resta bloccati: dopo 20 secondi la modifica passa in coda
+    if (!(corpo instanceof FormData) && "timeout" in AbortSignal) init.signal = AbortSignal.timeout(20_000);
+  }
   let r: Response;
   try {
     r = await fetch(url, init);
   } catch {
-    throw new ErroreApi(0, "Connessione assente. Controlla la rete e riprova.");
+    segnaRete(false);
+    if (rid && (await accoda(metodo as any, url, corpo, rid))) throw new InCoda();
+    throw new ErroreApi(0, metodo === "GET" ? "Connessione assente. Controlla la rete e riprova." : "Connessione assente: questa operazione ha bisogno della rete. Riprova appena torna.");
   }
+  segnaRete(true);
   if (r.status === 401 && !url.endsWith("/api/accesso") && !url.endsWith("/api/io")) {
     window.dispatchEvent(new Event("sessione-scaduta"));
   }
@@ -39,8 +55,11 @@ export const api = {
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: (n, e: any) => n < 2 && !(e instanceof ErroreApi && e.stato >= 400 && e.stato < 500),
-      staleTime: 15_000,
+      // senza rete la richiesta resta in pausa (e riparte da sola) invece di dare errore
+      retry: (n, e: any) => e?.stato === 0 || (n < 2 && !(e instanceof ErroreApi && e.stato >= 400 && e.stato < 500)),
+      staleTime: 30_000,
+      // i dati visti restano in memoria e sul dispositivo: tornando su una pagina compaiono subito
+      gcTime: 7 * 24 * 60 * 60 * 1000,
       refetchOnWindowFocus: false,
     },
   },
@@ -62,17 +81,23 @@ export interface Pagina<T = any> {
   relazioni: Record<string, Record<number, string>>;
 }
 
+/** Senza rete e senza dati salvati la richiesta è "in pausa": per le pagine equivale a un caricamento. */
+function conPausa<Q extends { isLoading: boolean; isPending: boolean; fetchStatus: string }>(q: Q): Q {
+  if (!(q.isPending && q.fetchStatus === "paused")) return q;
+  return new Proxy(q, { get: (t, p) => (p === "isLoading" ? true : Reflect.get(t, p)) });
+}
+
 export function useElenco<T = any>(nome: string, parametri: Record<string, unknown> = {}, abilitato = true) {
-  return useQuery<Pagina<T>>({
+  return conPausa(useQuery<Pagina<T>>({
     queryKey: [nome, "elenco", parametri],
     queryFn: () => api.get(`/api/${nome}${qs(parametri)}`),
     placeholderData: keepPreviousData,
     enabled: abilitato,
-  });
+  }));
 }
 
 export function useDato<T = any>(url: string | null, chiave?: unknown[]) {
-  return useQuery<T>({ queryKey: chiave ?? [url], queryFn: () => api.get(url!), enabled: !!url });
+  return conPausa(useQuery<T>({ queryKey: chiave ?? [url], queryFn: () => api.get(url!), enabled: !!url }));
 }
 
 /** Salvataggio generico di una risorsa: crea se manca l'id, altrimenti modifica. */

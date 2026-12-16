@@ -2,11 +2,12 @@ process.env.TZ = "Europe/Rome";
 
 import express from "express";
 import helmet from "helmet";
+import compression from "compression";
 import path from "path";
 import fs from "fs";
 import http from "http";
 import { fileURLToPath } from "url";
-import { impostaSessioni, caricaUtente, rotteAccesso } from "./auth";
+import { impostaSessioni, caricaUtente, rotteAccesso, senzaDoppioni } from "./auth";
 import { registraRotte } from "./routes";
 import { gestoreErrori } from "./util";
 
@@ -35,6 +36,8 @@ app.use(
     crossOriginEmbedderPolicy: false,
   }),
 );
+// risposte compresse: pagine ed elenchi pesano molto meno, soprattutto sul telefono
+app.use(compression());
 app.use(express.json({
   limit: "10mb",
   // Meta firma il corpo esatto dell'avviso: per controllare la firma serve così com'è arrivato
@@ -48,6 +51,7 @@ app.get("/api/health", (_req, res) => res.json({ ok: true }));
 
 impostaSessioni(app);
 app.use(caricaUtente);
+app.use("/api", senzaDoppioni);
 rotteAccesso(app);
 registraRotte(app);
 

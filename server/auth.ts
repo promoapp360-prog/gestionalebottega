@@ -43,9 +43,21 @@ export function impostaSessioni(app: Express) {
     throw new Error("Manca il Secret SESSION_SECRET.");
   }
   const Store = connectPg(session);
+  const store = new Store({ pool, tableName: "session", createTableIfMissing: false });
+  // La scadenza della sessione (30 giorni) si rinnova al massimo una volta l'ora,
+  // non a ogni richiesta: una scrittura in meno sul database per ogni chiamata.
+  const rinnovate = new Map<string, number>();
+  const rinnova = store.touch.bind(store);
+  store.touch = (sid: string, sess: any, fatto?: () => void) => {
+    const ora = Date.now();
+    if (ora - (rinnovate.get(sid) ?? 0) < 60 * 60_000) return fatto?.();
+    if (rinnovate.size > 5000) rinnovate.clear();
+    rinnovate.set(sid, ora);
+    rinnova(sid, sess, fatto);
+  };
   app.use(
     session({
-      store: new Store({ pool, tableName: "session", createTableIfMissing: false }),
+      store,
       secret: segreto || "sviluppo-locale-non-usare-in-produzione",
       name: "bottega.sid",
       resave: false,
@@ -92,13 +104,43 @@ function profilo(u: typeof schema.utenti.$inferSelect): UtenteSessione {
   };
 }
 
+// Il profilo di chi è collegato resta in memoria per pochi secondi: una pagina fa più richieste insieme
+// e non serve rileggerlo dal database ogni volta. Ogni modifica agli utenti lo azzera subito.
+const profili = new Map<number, { profilo: UtenteSessione | null; fino: number }>();
+export const dimenticaProfili = () => profili.clear();
+
 /** Carica l'utente della sessione (se c'è) su req.utente. */
-export const caricaUtente = ah(async (req: Request, _res: Response, next: NextFunction) => {
+export const caricaUtente = ah(async (req: Request, res: Response, next: NextFunction) => {
   const id = req.session?.utenteId;
   if (id) {
-    const [u] = await db.select().from(schema.utenti).where(eq(schema.utenti.id, id));
-    if (u && u.attivo && !u.eliminatoIl) req.utente = profilo(u);
+    let voce = profili.get(id);
+    if (!voce || voce.fino < Date.now()) {
+      const [u] = await db.select().from(schema.utenti).where(eq(schema.utenti.id, id));
+      voce = { profilo: u && u.attivo && !u.eliminatoIl ? profilo(u) : null, fino: Date.now() + 20_000 };
+      profili.set(id, voce);
+    }
+    if (voce.profilo) req.utente = voce.profilo;
     else delete req.session.utenteId;
+  }
+  if (req.method !== "GET" && /^\/api\/(io|utenti|accesso|uscita)(\/|$)/.test(req.path)) res.on("finish", dimenticaProfili);
+  next();
+});
+
+/**
+ * Le modifiche fatte senza connessione arrivano con un identificativo unico: se la stessa arriva due volte
+ * (la prima risposta si era persa per strada) la seconda non viene registrata di nuovo.
+ */
+export const senzaDoppioni = ah(async (req: Request, res: Response, next: NextFunction) => {
+  const rid = req.get("x-richiesta-id");
+  if (!rid || req.method === "GET" || !req.utente || !/^[\w-]{10,80}$/.test(rid)) return next();
+  const nuove = await db.insert(schema.richiesteRicevute).values({ id: rid }).onConflictDoNothing().returning({ id: schema.richiesteRicevute.id });
+  if (!nuove.length) return res.json({ ok: true, giaRicevuta: true });
+  // se il server non è riuscito a completarla, deve poter essere ritentata
+  res.on("finish", () => {
+    if (res.statusCode >= 500) db.delete(schema.richiesteRicevute).where(eq(schema.richiesteRicevute.id, rid)).catch(() => {});
+  });
+  if (Math.random() < 0.02) {
+    db.delete(schema.richiesteRicevute).where(lt(schema.richiesteRicevute.il, new Date(Date.now() - 30 * 24 * 60 * 60_000))).catch(() => {});
   }
   next();
 });

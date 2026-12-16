@@ -4,7 +4,8 @@ import {
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from "react";
 import { createPortal } from "react-dom";
-import { Loader2, X, AlertTriangle, CheckCircle2, Info, Inbox } from "lucide-react";
+import { Loader2, X, AlertTriangle, CheckCircle2, Info, Inbox, WifiOff } from "lucide-react";
+import { useRete } from "@/lib/fuoriLinea";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -185,6 +186,16 @@ export function Etichetta({ colore = "grigio", children, className }: { colore?:
 }
 
 export function Caricamento({ testo = "Caricamento…" }: { testo?: string }) {
+  const { inRete } = useRete();
+  if (!inRete) {
+    return (
+      <div className="flex flex-col items-center gap-2 py-10 text-center text-sm text-slate-500" role="status">
+        <WifiOff className="h-6 w-6" aria-hidden />
+        <p className="font-medium text-slate-700 dark:text-slate-200">Non disponibile senza connessione</p>
+        <p className="max-w-sm">Questi dati non sono ancora stati aperti su questo dispositivo. Compariranno da soli appena torna la rete.</p>
+      </div>
+    );
+  }
   return (
     <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500" role="status">
       <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> {testo}
@@ -343,12 +354,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const aggiungi = useCallback((testo: string, tipo: Toast["tipo"]) => {
     const id = Date.now() + Math.random();
     setVoci((v) => [...v, { id, testo, tipo }]);
-    setTimeout(() => setVoci((v) => v.filter((x) => x.id !== id)), tipo === "errore" ? 6000 : 3500);
+    setTimeout(() => setVoci((v) => v.filter((x) => x.id !== id)), tipo === "ok" ? 3500 : 6000);
   }, []);
   const ctx = {
     ok: (t: string) => aggiungi(t, "ok"),
     info: (t: string) => aggiungi(t, "info"),
-    errore: (e: unknown) => aggiungi(typeof e === "string" ? e : (e as any)?.message ?? "Si è verificato un errore.", "errore"),
+    // una modifica messa in coda senza rete non è un errore: è salvata e partirà da sola
+    errore: (e: unknown) => aggiungi(typeof e === "string" ? e : (e as any)?.message ?? "Si è verificato un errore.", (e as any)?.inCoda ? "info" : "errore"),
   };
   return (
     <CtxToast.Provider value={ctx}>

@@ -44,6 +44,12 @@ export const tentativiAccesso = pgTable("tentativi_accesso", {
   il: timestamp({ withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index().on(t.ip, t.il)]);
 
+// Modifiche arrivate dalla coda "senza connessione": l'identificativo evita di registrarle due volte.
+export const richiesteRicevute = pgTable("richieste_ricevute", {
+  id: text().primaryKey(),
+  il: timestamp({ withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index().on(t.il)]);
+
 // Archivio file nel database: usato solo se Object Storage non è disponibile (prove in locale).
 export const fileArchivio = pgTable("file_archivio", {
   chiave: text().primaryKey(),
